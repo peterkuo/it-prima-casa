@@ -47,3 +47,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs it-prima-casa
 ## 已知限制與下一步
 - 不包含公證人酬金（Notaio）、仲介費與房貸登記稅（Imposta sostitutiva）。
 - 轉正（移除 `Beta`）前需補齊完整 18 語系（或核准豁免）、5 角色黑盒假人驗貨（Persona QA）與實機安裝測試。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T23:52:24.684Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/it-prima-casa（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/it-prima-casa/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs it-prima-casa --sync --queue` 投遞至 `webApps` 待合批收錄。
