@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="IT Prima Casa Buying Tax — calculate Italian property purchase taxes using Valore Catastale (Rendita × 115.5 / 126) or builder IVA: Prima Casa (2% registro / 4% IVA) vs. Seconda Casa (9% / 10%).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="IT Prima Casa Buying Tax">
+  <meta property="og:description" content="Compare Italian Prima Casa vs. Seconda Casa property purchase taxes offline using Valore Catastale or builder IVA.">
+  <title>IT Prima Casa Tax</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">IT Prima Casa Tax</strong>
+          <span class="region-badge" data-text="regionBadge">Italy (IT)</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Prima Casa vs. Seconda Casa</span>
+        <span id="savingsPill" class="savings-pill"></span>
+      </div>
+
+      <div class="compare-grid">
+        <article class="compare-col prima">
+          <div class="col-head">
+            <span class="col-title" data-text="primaTitle">Prima Casa</span>
+            <span id="primaBadge" class="rate-badge" dir="ltr">2%</span>
+          </div>
+          <output id="primaTotal" class="col-total" dir="ltr">€0</output>
+          <div id="primaEffective" class="col-sub num" dir="ltr">0.00%</div>
+          <dl class="breakdown">
+            <div>
+              <dt id="primaBaseLabel">Valore Catastale</dt>
+              <dd id="primaBaseVal" class="num" dir="ltr">€0</dd>
+            </div>
+            <div>
+              <dt id="primaMainLabel">Registro (2%)</dt>
+              <dd id="primaMainVal" class="num" dir="ltr">€0</dd>
+            </div>
+            <div>
+              <dt id="primaFixedLabel">Ipotecaria + Catastale</dt>
+              <dd id="primaFixedVal" class="num" dir="ltr">€100</dd>
+            </div>
+          </dl>
+        </article>
+
+        <article class="compare-col seconda">
+          <div class="col-head">
+            <span class="col-title" data-text="secondaTitle">Seconda Casa</span>
+            <span id="secondaBadge" class="rate-badge seconda" dir="ltr">9%</span>
+          </div>
+          <output id="secondaTotal" class="col-total" dir="ltr">€0</output>
+          <div id="secondaEffective" class="col-sub num" dir="ltr">0.00%</div>
+          <dl class="breakdown">
+            <div>
+              <dt id="secondaBaseLabel">Valore Catastale</dt>
+              <dd id="secondaBaseVal" class="num" dir="ltr">€0</dd>
+            </div>
+            <div>
+              <dt id="secondaMainLabel">Registro (9%)</dt>
+              <dd id="secondaMainVal" class="num" dir="ltr">€0</dd>
+            </div>
+            <div>
+              <dt id="secondaFixedLabel">Ipotecaria + Catastale</dt>
+              <dd id="secondaFixedVal" class="num" dir="ltr">€100</dd>
+            </div>
+          </dl>
+        </article>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="compareSvg" viewBox="0 0 640 96" role="img" aria-label="Prima Casa vs Seconda Casa tax comparison chart"></svg>
+      </div>
+
+      <p id="ivaDeedNote" class="deed-note" hidden data-text="ivaDeedNote"></p>
+
+      <div class="action-row">
+        <button id="share" type="button" class="btn-primary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span data-text="share">Share</span>
+        </button>
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="regimeLabel">Seller type &amp; tax regime</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-regime="registro">
+            <strong data-text="regimeRegistro">Private / Non-IVA (Registro)</strong>
+            <small data-text="regimeRegistroSub">Taxed on Valore Catastale (Rendita × 115.5 / 126)</small>
+          </button>
+          <button type="button" class="mode-btn" data-regime="iva">
+            <strong data-text="regimeIva">Builder / Developer (IVA)</strong>
+            <small data-text="regimeIvaSub">Taxed on Purchase Price (4% / 10% IVA)</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field" id="renditaField">
+          <label for="rendita" class="label" data-text="renditaLabel">Rendita Catastale (€)</label>
+          <div class="stepper">
+            <button id="renditaDown" type="button" aria-label="-100">−100</button>
+            <input id="rendita" type="number" inputmode="decimal" min="50" max="50000" step="10" value="850">
+            <button id="renditaUp" type="button" aria-label="+100">+100</button>
+          </div>
+          <input id="renditaRange" type="range" min="100" max="3500" step="10" value="850" aria-label="Rendita Catastale slider">
+          <small id="catastaleHint" class="muted num"></small>
+        </div>
+
+        <div class="field" id="priceField">
+          <label for="price" class="label" data-text="priceLabel">Purchase price (€)</label>
+          <div class="stepper">
+            <button id="priceDown" type="button" aria-label="-10000">−10k</button>
+            <input id="price" type="number" inputmode="numeric" min="10000" max="10000000" step="1000" value="250000">
+            <button id="priceUp" type="button" aria-label="+10000">+10k</button>
+          </div>
+          <input id="priceRange" type="range" min="50000" max="1000000" step="5000" value="250000" aria-label="Purchase price slider">
+          <small id="priceHint" class="muted"></small>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="catHeading">Property Cadastral Category</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-luxury="false" data-text="catStandard"></button>
+        <button type="button" class="rule-btn" data-luxury="true" data-text="catLuxury"></button>
+      </div>
+      <p data-text="catNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Official Constants (IT)</h3>
+      <p data-text="regionNotice"></p>
+      <p data-text="formulaNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="it-prima-casa.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=it-prima-casa&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
