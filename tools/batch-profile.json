@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "IT-PRIMA-CASA-AMOUNT-001: Rendita Catastale EUR 50.00..50,000.00 (2 decimal places, unsigned)",
+      "regional": true
+    },
+    "renditaField": {
+      "kind": "field",
+      "basis": "IT-PRIMA-CASA-FIELD-RENDITA: Invalid or out-of-range Rendita retracts derived taxes and recovers cleanly",
+      "regional": true
+    },
+    "priceField": {
+      "kind": "field",
+      "basis": "IT-PRIMA-CASA-FIELD-PRICE: Invalid or out-of-range Purchase Price retracts derived taxes and recovers cleanly",
+      "regional": true
+    },
+    "registroPrimaMinFloor": {
+      "kind": "boundary",
+      "basis": "IT-PRIMA-CASA-FLOOR-PRIMA: DPR 131/1986 EUR 1,000 minimum Imposta di Registro threshold (Rendita 432.89 / 432.90 / 432.91)",
+      "regional": true
+    },
+    "registroPrimaMinFloorFlag": {
+      "kind": "boundary",
+      "basis": "IT-PRIMA-CASA-FLOOR-FLAG-PRIMA: minFloorApplied flips at exact EUR 1,000.00 (432.89 -> true, 432.90 -> false)",
+      "regional": true
+    },
+    "registroSecondaMinFloor": {
+      "kind": "boundary",
+      "basis": "IT-PRIMA-CASA-FLOOR-SECONDA: Seconda Casa EUR 1,000 minimum Registro floor (Rendita 88.18 / 88.19 / 88.20)",
+      "regional": true
+    },
+    "primaVsSeconda": {
+      "kind": "comparison",
+      "basis": "IT-PRIMA-CASA-COMPARE-001: Prima Casa vs Seconda Casa cost comparison across standard Registro, IVA, and luxury ties",
+      "regional": true
+    }
+  }
+}

@@ -398,3 +398,120 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('calculator-kit adapter matches all 12 independent oracles and exact BigInt rounding', () => {
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  assert.equal(oracleDoc.appId, 'it-prima-casa');
+  assert.ok(oracleDoc.cases.length >= 12);
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-15');
+  for (const k of ['region', 'taxYear', 'effectiveFrom', 'reviewDue', 'authority', 'officialUrl', 'timeZone']) {
+    assert.equal(calc.LAW_META[k], calc.CALC_DESCRIPTOR.LAW_META[k], `LAW_META drift on ${k}`);
+  }
+
+  const fieldMap = {
+    primaBenefitApplied: r => r.prima.benefitApplied,
+    primaMultNum: r => String(Math.round(r.prima.multiplier * 10)),
+    primaRateBps: r => String(Math.round(r.prima.rate * 10000)),
+    secondaRateBps: r => String(Math.round(r.seconda.rate * 10000)),
+    primaTaxableBase: r => r.prima.taxableBaseMinor,
+    secondaTaxableBase: r => r.seconda.taxableBaseMinor,
+    primaRawRegistro: r => String(Math.round(r.prima.rawRegistro * 100)),
+    secondaRawRegistro: r => String(Math.round(r.seconda.rawRegistro * 100)),
+    primaMainTax: r => r.prima.mainTaxMinor,
+    secondaMainTax: r => r.seconda.mainTaxMinor,
+    primaFixedDuties: r => r.prima.fixedDutiesMinor,
+    primaMinFloorApplied: r => r.prima.minFloorApplied,
+    secondaMinFloorApplied: r => r.seconda.minFloorApplied,
+    primaTotal: r => r.prima.totalMinor,
+    secondaTotal: r => r.seconda.totalMinor,
+    primaEffectiveBps: r => String(Math.round(r.prima.effectivePct * 100)),
+    secondaEffectiveBps: r => String(Math.round(r.seconda.effectivePct * 100)),
+    savings: r => r.savingsMinor
+  };
+
+  for (const oc of oracleDoc.cases) {
+    const res = calc.evaluateExact(oc.input, { evaluationDate: oc.evaluationDate });
+    assert.equal(res.ok, true, oc.id);
+    for (const [k, exp] of Object.entries(oc.expected)) {
+      if (!Object.hasOwn(fieldMap, k)) continue;
+      assert.deepEqual(fieldMap[k](res), exp, `${oc.id} -> ${k}`);
+    }
+  }
+
+  // Exact HALF_UP on former IEEE-754 .005 floating-point trap cases
+  const f1 = calc.evaluateExact({ regime: 'registro', rendita: '4114.11', price: '250000.00', luxury: false });
+  assert.equal(f1.prima.taxableBaseMinor, '47517971');
+  const f2 = calc.evaluateExact({ regime: 'registro', rendita: '1284.25', price: '250000.00', luxury: false });
+  assert.equal(f2.seconda.mainTaxMinor, '1456340');
+});
+
+test('invalid, empty, and out-of-range inputs retract derived results cleanly', () => {
+  for (const bad of [
+    { regime: 'iva', rendita: '850', price: '', luxury: false },
+    { regime: 'iva', rendita: '850', price: '0', luxury: false },
+    { regime: 'iva', rendita: '850', price: '9999.99', luxury: false },
+    { regime: 'iva', rendita: '850', price: '10000000.01', luxury: false }
+  ]) {
+    const res = calc.evaluateExact(bad);
+    assert.equal(res.ok, false);
+    assert.equal(res.actionsAllowed, false);
+    assert.equal(res.errorField, 'price');
+    assert.equal(res.prima, null);
+    assert.equal(res.seconda, null);
+  }
+  for (const bad of [
+    { regime: 'registro', rendita: '', price: '250000', luxury: false },
+    { regime: 'registro', rendita: '0', price: '250000', luxury: false },
+    { regime: 'registro', rendita: '49.99', price: '250000', luxury: false },
+    { regime: 'registro', rendita: '50000.01', price: '250000', luxury: false },
+    { regime: 'registro', rendita: '850.123', price: '250000', luxury: false }
+  ]) {
+    const res = calc.evaluateExact(bad);
+    assert.equal(res.ok, false);
+    assert.equal(res.actionsAllowed, false);
+    assert.equal(res.errorField, 'rendita');
+  }
+});
+
+test('LAW_META reviewDue boundary flips cleanly after 2027-01-15 (Europe/Rome)', () => {
+  assert.equal(calc.checkReviewDue(new Date('2027-01-15T12:00:00Z')).due, false);
+  assert.equal(calc.checkReviewDue(new Date('2027-01-16T00:05:00Z')).due, true);
+});
+
+test('v1 <-> v2 state migration preserves legacy data and supports lossless rollback', () => {
+  const store = new Map([
+    ['it-prima-casa.state.v1', JSON.stringify({ schemaVersion: 1, regime: 'iva', rendita: 920.5, price: 315000, luxury: true })]
+  ]);
+  const adapter = {
+    get: k => (store.has(k) ? store.get(k) : null),
+    set: (k, v) => { store.set(k, String(v)); return store.get(k) === String(v); },
+    remove: k => { store.delete(k); return !store.has(k); }
+  };
+
+  // 1. Upgrade v1 -> v2
+  const s1 = calc.createStateStorage(adapter);
+  const loaded1 = s1.load();
+  assert.equal(loaded1.state.regime, 'iva');
+  assert.equal(loaded1.state.rendita, '920.50');
+  assert.equal(loaded1.state.price, '315000.00');
+  assert.equal(loaded1.state.luxury, true);
+
+  // 2. Edit in v2 -> projects losslessly back to v1 mirror
+  const edited = { schemaVersion: 2, regime: 'registro', rendita: '1250.25', price: '1500000.00', luxury: false };
+  const saveRes = s1.save(edited);
+  assert.equal(saveRes.saved, true);
+  const mirroredV1 = JSON.parse(store.get('it-prima-casa.state.v1'));
+  assert.equal(mirroredV1.regime, 'registro');
+  assert.equal(mirroredV1.rendita, 1250.25);
+  assert.equal(mirroredV1.price, 1500000);
+  assert.equal(mirroredV1.luxury, false);
+
+  // 3. Simulate rollback to v1 (drop v2), edit on v1, then re-upgrade to v2
+  store.delete('it-prima-casa.state.v2');
+  store.set('it-prima-casa.state.v1', JSON.stringify({ ...mirroredV1, rendita: 1380.75 }));
+  const s2 = calc.createStateStorage(adapter);
+  const reloaded = s2.load();
+  assert.equal(reloaded.state.rendita, '1380.75');
+  assert.equal(reloaded.state.price, '1500000.00');
+  assert.equal(reloaded.state.regime, 'registro');
+});

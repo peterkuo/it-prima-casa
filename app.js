@@ -2,22 +2,30 @@
 
 const el = id => document.getElementById(id);
 const storageKey = 'it-prima-casa.language';
-const stateKey = 'it-prima-casa.state.v1';
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
 const toastText = el('toastText');
 const undoBtn = el('undoBtn');
 
-const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
+const stateStore = createStateStorage();
+const initialLoad = stateStore.load();
+
+const DEFAULT_DRAFT = Object.freeze({
   regime: 'registro',
-  rendita: 850,
-  price: 250000,
+  rendita: '850.00',
+  price: '250000.00',
   luxury: false
 });
 
-let state = loadState();
+let draft = {
+  regime: initialLoad.state.regime,
+  rendita: String(initialLoad.state.rendita),
+  price: String(initialLoad.state.price),
+  luxury: Boolean(initialLoad.state.luxury)
+};
+
+let lastValidSnapshot = null;
 let lastUndoSnapshot = null;
 let toastTimer = 0;
 
@@ -47,24 +55,21 @@ function showToast(message, options = {}) {
   }, durationMs);
 }
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
-  } catch {
-    return normalizeConfig(DEFAULT_STATE);
-  }
+function formatInputEcho(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return String(val ?? '');
+  return Math.abs(n - Math.round(n)) < 0.0001 ? String(Math.round(n)) : n.toFixed(2).replace(/0$/, '');
 }
 
-function saveState() {
-  try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
-  } catch {
-    // Ignore storage quota or private mode restrictions cleanly.
-  }
+function persistValidState(res) {
+  if (!res.ok) return;
+  stateStore.save({
+    schemaVersion: 2,
+    regime: res.config.regime,
+    rendita: res.config.rendita.toFixed(2),
+    price: res.config.price.toFixed(2),
+    luxury: res.config.luxury
+  });
 }
 
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
@@ -79,13 +84,16 @@ function currentLang() {
 
 function formatEur(amount) {
   const code = currentLang();
-  return '€' + Math.round(amount).toLocaleString(code === 'it' ? 'it-IT' : 'en-US');
+  return '€' + Math.round(amount).toLocaleString(code === 'it' ? 'it-IT' : 'en-US', {
+    useGrouping: 'always'
+  });
 }
 
 function formatEurExact(amount) {
   const code = currentLang();
   const hasCents = Math.abs(amount - Math.round(amount)) >= 0.005;
   return '€' + amount.toLocaleString(code === 'it' ? 'it-IT' : 'en-US', {
+    useGrouping: 'always',
     minimumFractionDigits: hasCents ? 2 : 0,
     maximumFractionDigits: hasCents ? 2 : 0
   });
@@ -145,8 +153,12 @@ function renderChart(res) {
   const svg = el('compareSvg');
   if (!svg) return;
   const t = messages[currentLang()];
-  const W = 640;
-  const H = 96;
+  if (!res || !res.ok) {
+    svg.replaceChildren(
+      svgEl('text', { x: 320, y: 53, 'text-anchor': 'middle', fill: '#5c665f', 'font-size': 14, 'font-weight': 600 }, '—')
+    );
+    return;
+  }
   const labelX = 12;
   const barX = 132;
   const maxBarW = 390;
@@ -156,33 +168,40 @@ function renderChart(res) {
   const secondaW = Math.max(12, Math.round((res.seconda.total / maxTotal) * maxBarW));
 
   const nodes = [
-    // Row 1: Prima Casa
     svgEl('text', { x: labelX, y: 31, fill: '#222a24', 'font-size': 13, 'font-weight': 700 }, t.primaTitle),
     svgEl('rect', { x: barX, y: 14, width: maxBarW, height: 24, rx: 6, fill: '#ece9de' }),
     svgEl('rect', { x: barX, y: 14, width: primaW, height: 24, rx: 6, fill: '#2b5947' }),
-    svgEl('text', { x: barX + maxBarW + 12, y: 31, fill: '#2b5947', 'font-size': 14, 'font-weight': 700 }, formatEur(res.prima.total)),
+    svgEl('text', { x: barX + maxBarW + 12, y: 31, fill: '#2b5947', 'font-size': 14, 'font-weight': 700 }, formatEurExact(res.prima.total)),
 
-    // Row 2: Seconda Casa
     svgEl('text', { x: labelX, y: 71, fill: '#222a24', 'font-size': 13, 'font-weight': 700 }, t.secondaTitle),
     svgEl('rect', { x: barX, y: 54, width: maxBarW, height: 24, rx: 6, fill: '#ece9de' }),
     svgEl('rect', { x: barX, y: 54, width: secondaW, height: 24, rx: 6, fill: '#b4432c' }),
-    svgEl('text', { x: barX + maxBarW + 12, y: 71, fill: '#b4432c', 'font-size': 14, 'font-weight': 700 }, formatEur(res.seconda.total))
+    svgEl('text', { x: barX + maxBarW + 12, y: 71, fill: '#b4432c', 'font-size': 14, 'font-weight': 700 }, formatEurExact(res.seconda.total))
   ];
 
   svg.replaceChildren(...nodes);
 }
 
+function renderRetractedCard(prefix) {
+  el(prefix + 'Badge').textContent = '—';
+  el(prefix + 'Total').textContent = '—';
+  el(prefix + 'Effective').textContent = '—';
+  el(prefix + 'BaseVal').textContent = '—';
+  el(prefix + 'MainVal').textContent = '—';
+  el(prefix + 'FixedVal').textContent = '—';
+}
+
 function renderScenarioCard(prefix, scenario, t) {
   const ratePct = Math.round(scenario.rate * 100) + '%';
   el(prefix + 'Badge').textContent = ratePct;
-  el(prefix + 'Total').textContent = formatEur(scenario.total);
+  el(prefix + 'Total').textContent = formatEurExact(scenario.total);
   el(prefix + 'Effective').textContent = t.effectiveOfPrice.replace('{pct}', scenario.effectivePct.toFixed(2));
 
   if (scenario.regime === 'iva') {
     el(prefix + 'BaseLabel').textContent = t.basePrice;
-    el(prefix + 'BaseVal').textContent = formatEur(scenario.taxableBase);
+    el(prefix + 'BaseVal').textContent = formatEurExact(scenario.taxableBase);
     el(prefix + 'MainLabel').textContent = t.taxIva.replace('{rate}', ratePct);
-    el(prefix + 'MainVal').textContent = formatEur(scenario.mainTax);
+    el(prefix + 'MainVal').textContent = formatEurExact(scenario.mainTax);
     el(prefix + 'FixedLabel').textContent = t.fixedIva;
     el(prefix + 'FixedVal').textContent = formatEur(scenario.fixedDuties);
   } else {
@@ -196,118 +215,198 @@ function renderScenarioCard(prefix, scenario, t) {
   }
 }
 
+// Anchor the native slider step grid at the accepted value so a keyboard step
+// and its reverse preserve exact offsets and never clamp high valid values down.
+function syncAmountRange(range, input, rawValue) {
+  const low = Number(input.min);
+  const high = Number(input.max);
+  const step = Number(range.step);
+  const value = Number(rawValue);
+  const valid = rawValue !== '' && Number.isFinite(value) && value >= low && value <= high;
+  range.disabled = !valid;
+  if (!valid) return;
+  const below = Math.floor((value - low) / step + 1e-8);
+  const above = Math.floor((high - value) / step + 1e-8);
+  range.min = String(Number((value - below * step).toFixed(8)));
+  range.max = String(Number((value + above * step).toFixed(8)));
+  range.value = String(value);
+}
+
 function render() {
   const code = currentLang();
   const t = messages[code];
-  const res = compareTaxes(state);
-  state = res.config;
+  const res = evaluateExact(draft);
 
+  const lawWarning = el('lawWarning');
+  if (lawWarning) {
+    lawWarning.hidden = !res.reviewNotice?.due;
+  }
+
+  for (const btn of document.querySelectorAll('[data-regime]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.regime === draft.regime));
+  }
+  for (const btn of document.querySelectorAll('[data-luxury]')) {
+    btn.setAttribute('aria-pressed', String((btn.dataset.luxury === 'true') === draft.luxury));
+  }
+
+  el('renditaField').classList.toggle('is-dimmed', draft.regime === 'iva');
+  el('renditaField').classList.toggle('is-active', draft.regime !== 'iva');
+  el('priceField').classList.toggle('is-dimmed', false);
+  el('priceField').classList.toggle('is-active', draft.regime === 'iva');
+
+  const renditaInput = el('rendita');
+  const priceInput = el('price');
+  if (document.activeElement !== renditaInput) renditaInput.value = formatInputEcho(draft.rendita);
+  if (document.activeElement !== priceInput) priceInput.value = formatInputEcho(draft.price);
+
+  const renditaErr = res.fieldErrors.rendita;
+  const priceErr = res.fieldErrors.price;
+  renditaInput.setAttribute('aria-invalid', String(Boolean(renditaErr)));
+  priceInput.setAttribute('aria-invalid', String(Boolean(priceErr)));
+
+  const renditaErrEl = el('renditaError');
+  const priceErrEl = el('priceError');
+  renditaErrEl.hidden = !renditaErr;
+  renditaErrEl.textContent = renditaErr ? t.errRenditaRange : '';
+  priceErrEl.hidden = !priceErr;
+  priceErrEl.textContent = priceErr ? t.errPriceRange : '';
+
+  syncAmountRange(el('renditaRange'), renditaInput, renditaErr ? '' : draft.rendita);
+  syncAmountRange(el('priceRange'), priceInput, priceErr ? '' : draft.price);
+
+  el('ivaDeedNote').hidden = draft.regime !== 'iva';
+
+  const shareBtn = el('share');
+  const copyBtn = el('copySummary');
   const pill = el('savingsPill');
-  if (state.luxury) {
+
+  if (!res.ok) {
+    lastValidSnapshot = null;
+    pill.dataset.zero = 'true';
+    pill.textContent = t.invalidSummary;
+    renderRetractedCard('prima');
+    renderRetractedCard('seconda');
+    renderChart(null);
+    if (shareBtn) shareBtn.disabled = true;
+    if (copyBtn) copyBtn.disabled = true;
+    el('catastaleHint').textContent = draft.regime === 'iva' ? t.catastaleHintIva : '—';
+    el('priceHint').textContent = draft.regime === 'iva' ? t.priceHintIva : t.priceHintRegistro;
+    return;
+  }
+
+  lastValidSnapshot = res;
+  if (shareBtn) shareBtn.disabled = false;
+  if (copyBtn) copyBtn.disabled = false;
+
+  if (draft.luxury) {
     pill.dataset.zero = 'true';
     pill.textContent = t.noSavingsBadge;
+  } else if (res.savings === 0) {
+    pill.dataset.zero = 'true';
+    pill.textContent = t.noSavingsFloor.replace('{amount}', formatEurExact(REGISTRO_MIN_EUR));
   } else {
     pill.dataset.zero = 'false';
-    pill.textContent = t.savingsBadge.replace('{amount}', formatEur(res.savings));
+    pill.textContent = t.savingsBadge.replace('{amount}', formatEurExact(res.savings));
   }
 
   renderScenarioCard('prima', res.prima, t);
   renderScenarioCard('seconda', res.seconda, t);
 
-  el('ivaDeedNote').hidden = state.regime !== 'iva';
-
-  for (const btn of document.querySelectorAll('[data-regime]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.regime === state.regime));
+  if (draft.regime === 'iva') {
+    el('catastaleHint').textContent = t.catastaleHintIva;
+  } else {
+    el('catastaleHint').textContent = t.catastaleHint
+      .replace('{prima}', formatEurExact(res.prima.taxableBase))
+      .replace('{seconda}', formatEurExact(res.seconda.taxableBase));
   }
-  for (const btn of document.querySelectorAll('[data-luxury]')) {
-    btn.setAttribute('aria-pressed', String((btn.dataset.luxury === 'true') === state.luxury));
-  }
-
-  el('renditaField').classList.toggle('is-dimmed', state.regime === 'iva');
-  el('priceField').classList.toggle('is-dimmed', false);
-
-  const renditaInput = el('rendita');
-  if (document.activeElement !== renditaInput) renditaInput.value = String(state.rendita);
-  el('renditaRange').value = String(Math.min(3500, Math.max(100, state.rendita)));
-
-  const priceInput = el('price');
-  if (document.activeElement !== priceInput) priceInput.value = String(state.price);
-  el('priceRange').value = String(Math.min(1000000, Math.max(50000, state.price)));
-
-  el('catastaleHint').textContent = t.catastaleHint
-    .replace('{prima}', formatEur(state.rendita * MULTIPLIER_PRIMA))
-    .replace('{seconda}', formatEur(state.rendita * MULTIPLIER_SECONDA));
-  el('priceHint').textContent = state.regime === 'iva' ? t.priceHintIva : t.priceHintRegistro;
+  el('priceHint').textContent = draft.regime === 'iva' ? t.priceHintIva : t.priceHintRegistro;
 
   renderChart(res);
 }
 
+function commitDraft(patch) {
+  draft = { ...draft, ...patch };
+  const res = evaluateExact(draft);
+  persistValidState(res);
+  render();
+}
+
 function buildSummaryText() {
   const t = messages[currentLang()];
-  const res = compareTaxes(state);
+  const res = lastValidSnapshot || evaluateExact(draft);
+  if (!res.ok) return '';
   return t.summaryTemplate
-    .replace('{regime}', state.regime === 'iva' ? t.regimeIva : t.regimeRegistro)
-    .replace('{rendita}', formatEur(state.rendita))
-    .replace('{price}', formatEur(state.price))
-    .replace('{prima}', formatEur(res.prima.total))
+    .replace('{regime}', draft.regime === 'iva' ? t.regimeIva : t.regimeRegistro)
+    .replace('{rendita}', formatEurExact(res.config.rendita))
+    .replace('{price}', formatEurExact(res.config.price))
+    .replace('{prima}', formatEurExact(res.prima.total))
     .replace('{primaEff}', res.prima.effectivePct.toFixed(2))
-    .replace('{seconda}', formatEur(res.seconda.total))
+    .replace('{seconda}', formatEurExact(res.seconda.total))
     .replace('{secondaEff}', res.seconda.effectivePct.toFixed(2))
-    .replace('{savings}', formatEur(res.savings));
+    .replace('{savings}', formatEurExact(res.savings));
 }
 
 // Event wiring
 for (const btn of document.querySelectorAll('[data-regime]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, regime: btn.dataset.regime });
-    saveState();
-    render();
-  };
+  btn.onclick = () => commitDraft({ regime: btn.dataset.regime });
 }
 
 for (const btn of document.querySelectorAll('[data-luxury]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, luxury: btn.dataset.luxury === 'true' });
-    saveState();
-    render();
-  };
+  btn.onclick = () => commitDraft({ luxury: btn.dataset.luxury === 'true' });
 }
 
-function updateRendita(next) {
-  state = normalizeConfig({ ...state, rendita: next });
-  saveState();
-  render();
+function stepField(key, delta, min, max, fallback) {
+  const cur = Number(draft[key]);
+  const base = Number.isFinite(cur) && cur >= min && cur <= max ? cur : fallback;
+  const next = Math.min(max, Math.max(min, Math.round((base + delta) * 100) / 100));
+  commitDraft({ [key]: formatInputEcho(next) });
 }
 
-el('renditaDown').onclick = () => updateRendita(state.rendita - 100);
-el('renditaUp').onclick = () => updateRendita(state.rendita + 100);
-el('rendita').oninput = () => {
-  const v = Number(el('rendita').value);
-  if (Number.isFinite(v) && v >= 50) updateRendita(v);
+el('renditaDown').onclick = () => stepField('rendita', -100, RENDITA_MIN, RENDITA_MAX, DEFAULT_CONFIG.rendita);
+el('renditaUp').onclick = () => stepField('rendita', 100, RENDITA_MIN, RENDITA_MAX, DEFAULT_CONFIG.rendita);
+el('rendita').oninput = () => commitDraft({ rendita: el('rendita').value.trim() });
+el('rendita').onblur = () => {
+  const check = evaluateExact(draft);
+  if (check.ok) el('rendita').value = formatInputEcho(check.config.rendita);
 };
-el('rendita').onblur = () => { el('rendita').value = String(state.rendita); };
-el('renditaRange').oninput = () => updateRendita(Number(el('renditaRange').value));
+el('renditaRange').oninput = () => commitDraft({ rendita: el('renditaRange').value });
 
-function updatePrice(next) {
-  state = normalizeConfig({ ...state, price: next });
-  saveState();
-  render();
-}
-
-el('priceDown').onclick = () => updatePrice(state.price - 10000);
-el('priceUp').onclick = () => updatePrice(state.price + 10000);
-el('price').oninput = () => {
-  const v = Number(el('price').value);
-  if (Number.isFinite(v) && v >= 10000) updatePrice(v);
+el('priceDown').onclick = () => stepField('price', -10000, PRICE_MIN, PRICE_MAX, DEFAULT_CONFIG.price);
+el('priceUp').onclick = () => stepField('price', 10000, PRICE_MIN, PRICE_MAX, DEFAULT_CONFIG.price);
+el('price').oninput = () => commitDraft({ price: el('price').value.trim() });
+el('price').onblur = () => {
+  const check = evaluateExact(draft);
+  if (check.ok) el('price').value = formatInputEcho(check.config.price);
 };
-el('price').onblur = () => { el('price').value = String(state.price); };
-el('priceRange').oninput = () => updatePrice(Number(el('priceRange').value));
+el('priceRange').oninput = () => commitDraft({ price: el('priceRange').value });
+
+async function copyTextWithFallback(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch (error) {
+    const focus = document.activeElement;
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.readOnly = true;
+    field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    try {
+      (document.querySelector('dialog:modal') || document.body).append(field);
+      field.select();
+      if (!document.execCommand('copy')) throw error;
+    } finally {
+      field.remove();
+      focus?.focus({ preventScroll: true });
+    }
+  }
+}
 
 async function copyTextWithFeedback(text) {
   const t = messages[currentLang()];
+  if (!text) return;
   try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
+    if (navigator.clipboard?.writeText || typeof document.execCommand === 'function') {
+      await copyTextWithFallback(text);
       showToast(t.shareCopied);
     } else {
       showToast(t.copyFallback);
@@ -318,8 +417,9 @@ async function copyTextWithFeedback(text) {
 }
 
 el('share').onclick = async () => {
-  const t = messages[currentLang()];
   const text = buildSummaryText();
+  if (!text) return;
+  const t = messages[currentLang()];
   if (typeof navigator.share === 'function') {
     try {
       await navigator.share({ title: t.shareTitle, text });
@@ -336,18 +436,20 @@ el('copySummary').onclick = async () => {
 };
 
 el('resetBtn').onclick = () => {
-  lastUndoSnapshot = { ...state };
-  state = normalizeConfig(DEFAULT_STATE);
-  saveState();
+  lastUndoSnapshot = { ...draft };
+  draft = { ...DEFAULT_DRAFT };
+  const res = evaluateExact(draft);
+  persistValidState(res);
   render();
   showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
 };
 
 undoBtn.onclick = () => {
   if (!lastUndoSnapshot) return;
-  state = normalizeConfig(lastUndoSnapshot);
+  draft = { ...lastUndoSnapshot };
   lastUndoSnapshot = null;
-  saveState();
+  const res = evaluateExact(draft);
+  persistValidState(res);
   render();
   clearTimeout(toastTimer);
   toast.classList.remove('show', 'has-action');

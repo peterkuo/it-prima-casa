@@ -1,6 +1,6 @@
 # it-prima-casa 專案知識庫
 
-> 最後壓縮日期：2026-12-27
+> 最後壓縮日期：2027-01-01
 > 本檔為 `it-prima-casa` 專案專屬知識（純標準 Markdown、隨專案 Git 保存，換任何 AI 皆可無痛接手；壓縮後建議 ≤ 150 行）。完整規則見 `../webapp-kit/docs/KNOWLEDGE.md`。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
@@ -29,6 +29,13 @@
 
 ### 關鍵決策
 - `2026-12-27`｜純內聯 SVG 橫條對比圖＋雙欄結構｜無任何外部圖表庫依賴，離線單檔與 `file://` 皆零故障；數字全採 `tabular-nums` 對齊。
+- `2027-01-01`｜A 軌 `calculator-kit` 同位取代（v003）｜`calc.js` 改寫為薄轉接層，100% 委派編譯單檔 `calc-kit.js`＋`calc-descriptor.js`（BigInt 歐分 `HALF_UP` 精確計算，`LAW_META.reviewDue: 2027-01-15`）；保留既有 `it-prima-casa.state.v1` 無損遷移至 `v2` 並維持鏡像投影供安全回退。
+
+### 踩坑解法
+- `2027-01-01`｜`calculator-kit` descriptor 單位不對稱｜`moneyDigits > 0` 時，`inputs[].min` / `max` 為 minor cents 字串（如 `"5000"` = €50.00），但 `inputs[].default` 為 major 十進位字串（如 `"850.00"`），若誤填 minor 會導致 `batch-probes.mjs` 全數越界失敗。
+- `2027-01-01`｜`calc.js` 舊版 IEEE-754 浮點 `.005` 捨入 bug｜三方 1,528 組對拍抓出 10 例（如 `4114.11 × 115.5 = 475,179.705`、`1284.25 × 126 × 9% = 14,563.395`），舊版 `Math.round(n*100)/100` 誤捨去 1 分，新版 BigInt `HALF_UP` 全數修正。
+- `2027-01-01`｜`stability-lint` 靜態掃描 `LAW_META`｜薄轉接層直接寫 `const LAW_META = CALC_DESCRIPTOR.LAW_META;` 會觸發 `law-meta-missing` 警告，須在 `calc.js` 保留 `Object.freeze({...})` 字面量並以 `verify.mjs` 斷言與 `CALC_DESCRIPTOR.LAW_META` 一致防止漂移。
+- `2027-01-01`｜`it-IT` 4 位數千分點｜CLDR 預設 `it-IT` 對 4 位數不顯示千分點（`€2063,50`），加上 `useGrouping: 'always'` 可統一顯示 `€2.063,50`、`€9.739`。
 
 ### 🚫 故意不做／已否決方案
 - 不納入公證人（Notaio）浮動酬金、仲介費（Agenzia）或貸款登記稅（Imposta sostitutiva 0.25%/2%）：各省市與公證事務所差異大，聚焦法定買賣過戶稅本體並於免責聲明提示與公證人確認。

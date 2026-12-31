@@ -1,0 +1,615 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "it-prima-casa",
+  "cases": [
+    {
+      "id": "IT-LAW-CASE-1-REG-PRIMA-1000",
+      "kind": "official-spot-check",
+      "origin": "official-example",
+      "ruleVersion": "it-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC:Case1",
+        "Agenzia delle Entrate S1",
+        "Agenzia delle Entrate S2"
+      ],
+      "input": {
+        "regime": "registro",
+        "rendita": "1000.00",
+        "price": "250000.00",
+        "luxury": false
+      },
+      "expected": {
+        "primaTaxableBase": "11550000",
+        "primaMainTax": "231000",
+        "primaFixedDuties": "10000",
+        "primaMinFloorApplied": false,
+        "primaTotal": "241000"
+      },
+      "derivation": [
+        "valoreCatastale = 1,000.00 * 115.5 = EUR 115,500.00 (11550000 cents)",
+        "registro = max(1,000.00, round2(115,500.00 * 2%)) = EUR 2,310.00 (231000 cents)",
+        "total = 2,310.00 + 50.00 ipotecaria + 50.00 catastale = EUR 2,410.00 (241000 cents)"
+      ]
+    },
+    {
+      "id": "IT-LAW-CASE-2-REG-PRIMA-FLOOR-300",
+      "kind": "official-spot-check",
+      "origin": "official-example",
+      "ruleVersion": "it-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC:Case2",
+        "Agenzia delle Entrate S1"
+      ],
+      "input": {
+        "regime": "registro",
+        "rendita": "300.00",
+        "price": "100000.00",
+        "luxury": false
+      },
+      "expected": {
+        "primaTaxableBase": "3465000",
+        "primaRawRegistro": "69300",
+        "primaMainTax": "100000",
+        "primaFixedDuties": "10000",
+        "primaMinFloorApplied": true,
+        "primaTotal": "110000"
+      },
+      "derivation": [
+        "valoreCatastale = 300.00 * 115.5 = EUR 34,650.00 (3465000 cents)",
+        "rawRegistro = 34,650.00 * 2% = EUR 693.00 < EUR 1,000.00 minimum floor",
+        "registro = EUR 1,000.00; total = 1,000.00 + 50.00 + 50.00 = EUR 1,100.00 (110000 cents)"
+      ]
+    },
+    {
+      "id": "IT-LAW-CASE-3-REG-SECONDA-1000",
+      "kind": "official-spot-check",
+      "origin": "official-example",
+      "ruleVersion": "it-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC:Case3",
+        "Agenzia delle Entrate S1",
+        "Agenzia delle Entrate S2"
+      ],
+      "input": {
+        "regime": "registro",
+        "rendita": "1000.00",
+        "price": "250000.00",
+        "luxury": false
+      },
+      "expected": {
+        "secondaTaxableBase": "12600000",
+        "secondaMainTax": "1134000",
+        "secondaMinFloorApplied": false,
+        "secondaTotal": "1144000",
+        "savings": "903000"
+      },
+      "derivation": [
+        "valoreCatastale = 1,000.00 * 126 = EUR 126,000.00 (12600000 cents)",
+        "registro = max(1,000.00, 126,000.00 * 9%) = EUR 11,340.00 (1134000 cents)",
+        "total = 11,340.00 + 50.00 + 50.00 = EUR 11,440.00 (1144000 cents); savings = 11,440.00 - 2,410.00 = EUR 9,030.00"
+      ]
+    },
+    {
+      "id": "IT-LAW-CASE-4-IVA-PRIMA-250K",
+      "kind": "official-spot-check",
+      "origin": "official-example",
+      "ruleVersion": "it-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC:Case4",
+        "Agenzia delle Entrate S1"
+      ],
+      "input": {
+        "regime": "iva",
+        "rendita": "850.00",
+        "price": "250000.00",
+        "luxury": false
+      },
+      "expected": {
+        "primaTaxableBase": "25000000",
+        "primaMainTax": "1000000",
+        "primaFixedDuties": "60000",
+        "primaMinFloorApplied": false,
+        "primaTotal": "1060000",
+        "primaEffectiveBps": "424"
+      },
+      "derivation": [
+        "IVA = 250,000.00 * 4% = EUR 10,000.00 (1000000 cents)",
+        "fixed duties = 200.00 registro + 200.00 ipotecaria + 200.00 catastale = EUR 600.00",
+        "total = 10,000.00 + 600.00 = EUR 10,600.00 (1060000 cents); effective = 4.24%"
+      ]
+    },
+    {
+      "id": "IT-LAW-CASE-5-IVA-SECONDA-250K",
+      "kind": "official-spot-check",
+      "origin": "official-example",
+      "ruleVersion": "it-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC:Case5",
+        "Agenzia delle Entrate S1"
+      ],
+      "input": {
+        "regime": "iva",
+        "rendita": "850.00",
+        "price": "250000.00",
+        "luxury": false
+      },
+      "expected": {
+        "secondaTaxableBase": "25000000",
+        "secondaMainTax": "2500000",
+        "secondaMinFloorApplied": false,
+        "secondaTotal": "2560000",
+        "secondaEffectiveBps": "1024",
+        "savings": "1500000"
+      },
+      "derivation": [
+        "IVA = 250,000.00 * 10% = EUR 25,000.00 (2500000 cents)",
+        "total = 25,000.00 + 600.00 = EUR 25,600.00 (2560000 cents); effective = 10.24%",
+        "savings = 25,600.00 - 10,600.00 = EUR 15,000.00 (1500000 cents)"
+      ]
+    },
+    {
+      "id": "IT-BOUNDARY-REG-PRIMA-432-89",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "DPR 131/1986",
+        "Agenzia delle Entrate S1"
+      ],
+      "input": {
+        "regime": "registro",
+        "rendita": "432.89",
+        "price": "150000.00",
+        "luxury": false
+      },
+      "expected": {
+        "primaTaxableBase": "4999880",
+        "primaRawRegistro": "99998",
+        "primaMainTax": "100000",
+        "primaMinFloorApplied": true,
+        "primaTotal": "110000"
+      },
+      "derivation": [
+        "432.89 * 115.5 = 49,998.795 -> round half-up = EUR 49,998.80",
+        "49,998.80 * 2% = 999.976 -> round half-up = EUR 999.98 < EUR 1,000.00 floor",
+        "mainTax = EUR 1,000.00; total = EUR 1,100.00 (110000 cents)"
+      ]
+    },
+    {
+      "id": "IT-BOUNDARY-REG-PRIMA-432-90",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "DPR 131/1986",
+        "Agenzia delle Entrate S1"
+      ],
+      "input": {
+        "regime": "registro",
+        "rendita": "432.90",
+        "price": "150000.00",
+        "luxury": false
+      },
+      "expected": {
+        "primaTaxableBase": "4999995",
+        "primaRawRegistro": "100000",
+        "primaMainTax": "100000",
+        "primaMinFloorApplied": false,
+        "primaTotal": "110000"
+      },
+      "derivation": [
+        "432.90 * 115.5 = EUR 49,999.95 exactly",
+        "49,999.95 * 2% = 999.999 -> round half-up = EUR 1,000.00 (equals floor, minFloorApplied = false)",
+        "total = 1,000.00 + 100.00 = EUR 1,100.00 (110000 cents)"
+      ]
+    },
+    {
+      "id": "IT-BOUNDARY-REG-PRIMA-432-91",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "DPR 131/1986",
+        "Agenzia delle Entrate S1"
+      ],
+      "input": {
+        "regime": "registro",
+        "rendita": "432.91",
+        "price": "150000.00",
+        "luxury": false
+      },
+      "expected": {
+        "primaTaxableBase": "5000111",
+        "primaRawRegistro": "100002",
+        "primaMainTax": "100002",
+        "primaMinFloorApplied": false,
+        "primaTotal": "110002"
+      },
+      "derivation": [
+        "432.91 * 115.5 = 50,001.105 -> round half-up = EUR 50,001.11",
+        "50,001.11 * 2% = 1,000.0222 -> round half-up = EUR 1,000.02",
+        "total = 1,000.02 + 100.00 = EUR 1,100.02 (110002 cents)"
+      ]
+    },
+    {
+      "id": "IT-BOUNDARY-REG-SECONDA-88-18",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "DPR 131/1986",
+        "Agenzia delle Entrate S2"
+      ],
+      "input": {
+        "regime": "registro",
+        "rendita": "88.18",
+        "price": "100000.00",
+        "luxury": false
+      },
+      "expected": {
+        "secondaTaxableBase": "1111068",
+        "secondaRawRegistro": "99996",
+        "secondaMainTax": "100000",
+        "secondaMinFloorApplied": true,
+        "secondaTotal": "110000",
+        "savings": "0"
+      },
+      "derivation": [
+        "88.18 * 126 = EUR 11,110.68",
+        "11,110.68 * 9% = 999.9612 -> round half-up = EUR 999.96 < EUR 1,000.00 floor",
+        "secondaTotal = EUR 1,100.00; prima also hits floor -> savings = EUR 0.00"
+      ]
+    },
+    {
+      "id": "IT-BOUNDARY-REG-SECONDA-88-19",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "DPR 131/1986",
+        "Agenzia delle Entrate S2"
+      ],
+      "input": {
+        "regime": "registro",
+        "rendita": "88.19",
+        "price": "100000.00",
+        "luxury": false
+      },
+      "expected": {
+        "secondaTaxableBase": "1111194",
+        "secondaRawRegistro": "100007",
+        "secondaMainTax": "100007",
+        "secondaMinFloorApplied": false,
+        "secondaTotal": "110007",
+        "savings": "7"
+      },
+      "derivation": [
+        "88.19 * 126 = EUR 11,111.94",
+        "11,111.94 * 9% = 1,000.0746 -> round half-up = EUR 1,000.07",
+        "secondaTotal = EUR 1,100.07; prima hits floor (EUR 1,100.00) -> savings = EUR 0.07 (7 cents)"
+      ]
+    },
+    {
+      "id": "IT-LUXURY-REG-1000",
+      "kind": "historical-regression",
+      "origin": "historical-regression",
+      "ruleVersion": "it-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "it-prima-casa/tools/verify.mjs",
+        "DPR 131/1986"
+      ],
+      "input": {
+        "regime": "registro",
+        "rendita": "1000.00",
+        "price": "500000.00",
+        "luxury": true
+      },
+      "expected": {
+        "primaBenefitApplied": false,
+        "primaMultNum": "1260",
+        "primaRateBps": "900",
+        "primaTotal": "1144000",
+        "secondaTotal": "1144000",
+        "savings": "0"
+      },
+      "derivation": [
+        "Luxury A/1, A/8, A/9 excludes Prima Casa relief -> multiplier 126, rate 9%",
+        "both scenarios = 1,000 * 126 * 9% + 100 = EUR 11,440.00; savings = EUR 0.00"
+      ]
+    },
+    {
+      "id": "IT-LUXURY-IVA-500K",
+      "kind": "historical-regression",
+      "origin": "historical-regression",
+      "ruleVersion": "it-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "it-prima-casa/tools/verify.mjs",
+        "DPR 633/1972"
+      ],
+      "input": {
+        "regime": "iva",
+        "rendita": "1000.00",
+        "price": "500000.00",
+        "luxury": true
+      },
+      "expected": {
+        "primaBenefitApplied": false,
+        "primaRateBps": "2200",
+        "secondaRateBps": "2200",
+        "primaMainTax": "11000000",
+        "primaTotal": "11060000",
+        "secondaTotal": "11060000",
+        "savings": "0"
+      },
+      "derivation": [
+        "Luxury A/1, A/8, A/9 builder IVA = 22% for both Prima and Seconda Casa",
+        "500,000.00 * 22% + 600.00 = EUR 110,600.00 (11060000 cents); savings = EUR 0.00"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "IT-PRIMA-CASA-AMOUNT-001: Rendita Catastale EUR 50.00..50,000.00 (2 decimal places, unsigned)",
+      "digits": 2,
+      "decimal": ".",
+      "signed": false,
+      "empty": null,
+      "zero": null,
+      "min": "5000",
+      "max": "5000000",
+      "grouped": [
+        "1,000.00",
+        100000
+      ],
+      "extra": [
+        [
+          "49.99",
+          null
+        ],
+        [
+          "50.00",
+          5000
+        ],
+        [
+          "50000.00",
+          5000000
+        ],
+        [
+          "50000.01",
+          null
+        ],
+        [
+          "850.5",
+          85050
+        ],
+        [
+          "1,23",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "renditaField": {
+        "basis": "IT-PRIMA-CASA-FIELD-RENDITA: Invalid or out-of-range Rendita retracts derived taxes and recovers cleanly",
+        "field": "rendita",
+        "outputId": "primaTotal",
+        "valid": [
+          "1000.00",
+          241000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "49.99",
+            null
+          ],
+          [
+            "-100",
+            null
+          ],
+          [
+            "50000.01",
+            null
+          ],
+          [
+            "850.123",
+            null
+          ],
+          [
+            "300.00",
+            110000
+          ],
+          [
+            "1,000.00",
+            241000
+          ]
+        ]
+      },
+      "priceField": {
+        "basis": "IT-PRIMA-CASA-FIELD-PRICE: Invalid or out-of-range Purchase Price retracts derived taxes and recovers cleanly",
+        "field": "price",
+        "outputId": "primaTotal",
+        "valid": [
+          {
+            "regime": "iva",
+            "price": "250000.00"
+          },
+          1060000
+        ],
+        "cases": [
+          [
+            {
+              "regime": "iva",
+              "price": ""
+            },
+            null
+          ],
+          [
+            {
+              "regime": "iva",
+              "price": "0"
+            },
+            null
+          ],
+          [
+            {
+              "regime": "iva",
+              "price": "9999.99"
+            },
+            null
+          ],
+          [
+            {
+              "regime": "iva",
+              "price": "10000000.01"
+            },
+            null
+          ],
+          [
+            {
+              "regime": "iva",
+              "price": "10000.00"
+            },
+            100000
+          ],
+          [
+            {
+              "regime": "iva",
+              "price": "250,000.00"
+            },
+            1060000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "registroPrimaMinFloor": {
+        "basis": "IT-PRIMA-CASA-FLOOR-PRIMA: DPR 131/1986 EUR 1,000 minimum Imposta di Registro threshold (Rendita 432.89 / 432.90 / 432.91)",
+        "field": "rendita",
+        "outputId": "primaTotal",
+        "before": [
+          "432.89",
+          110000
+        ],
+        "at": [
+          "432.90",
+          110000
+        ],
+        "after": [
+          "432.91",
+          110002
+        ]
+      },
+      "registroPrimaMinFloorFlag": {
+        "basis": "IT-PRIMA-CASA-FLOOR-FLAG-PRIMA: minFloorApplied flips at exact EUR 1,000.00 (432.89 -> true, 432.90 -> false)",
+        "field": "rendita",
+        "outputId": "primaMinFloorApplied",
+        "before": [
+          "432.89",
+          true
+        ],
+        "at": [
+          "432.90",
+          false
+        ],
+        "after": [
+          "432.91",
+          false
+        ]
+      },
+      "registroSecondaMinFloor": {
+        "basis": "IT-PRIMA-CASA-FLOOR-SECONDA: Seconda Casa EUR 1,000 minimum Registro floor (Rendita 88.18 / 88.19 / 88.20)",
+        "field": "rendita",
+        "outputId": "secondaTotal",
+        "before": [
+          "88.18",
+          110000
+        ],
+        "at": [
+          "88.19",
+          110007
+        ],
+        "after": [
+          "88.20",
+          110019
+        ]
+      }
+    },
+    "comparisons": {
+      "primaVsSeconda": {
+        "basis": "IT-PRIMA-CASA-COMPARE-001: Prima Casa vs Seconda Casa cost comparison across standard Registro, IVA, and luxury ties",
+        "field": "regime",
+        "outputId": "comparison",
+        "quotes": [
+          {
+            "input": {
+              "regime": "registro",
+              "rendita": "1000.00",
+              "price": "250000.00",
+              "luxury": false
+            },
+            "totals": [
+              241000,
+              1144000
+            ]
+          },
+          {
+            "input": {
+              "regime": "iva",
+              "rendita": "850.00",
+              "price": "250000.00",
+              "luxury": false
+            },
+            "totals": [
+              1060000,
+              2560000
+            ]
+          },
+          {
+            "input": {
+              "regime": "registro",
+              "rendita": "1000.00",
+              "price": "500000.00",
+              "luxury": true
+            },
+            "totals": [
+              1144000,
+              1144000
+            ]
+          },
+          {
+            "input": {
+              "regime": "iva",
+              "rendita": "1000.00",
+              "price": "500000.00",
+              "luxury": true
+            },
+            "totals": [
+              11060000,
+              11060000
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-region="IT" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -39,10 +41,11 @@
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+
+    <p id="lawWarning" class="law-warning" role="status" hidden data-text="lawReviewDue"></p>
 
     <section class="card hero-card" aria-live="polite">
       <div class="hero-head">
@@ -138,10 +141,11 @@
           <label for="rendita" class="label" data-text="renditaLabel">Rendita Catastale (€)</label>
           <div class="stepper">
             <button id="renditaDown" type="button" aria-label="-100">−100</button>
-            <input id="rendita" type="number" inputmode="decimal" min="50" max="50000" step="10" value="850">
+            <input id="rendita" type="number" inputmode="decimal" min="50" max="50000" step="10" value="850" aria-describedby="renditaError catastaleHint">
             <button id="renditaUp" type="button" aria-label="+100">+100</button>
           </div>
           <input id="renditaRange" type="range" min="100" max="3500" step="10" value="850" aria-label="Rendita Catastale slider">
+          <p id="renditaError" class="field-error" role="alert" hidden></p>
           <small id="catastaleHint" class="muted num"></small>
         </div>
 
@@ -149,10 +153,11 @@
           <label for="price" class="label" data-text="priceLabel">Purchase price (€)</label>
           <div class="stepper">
             <button id="priceDown" type="button" aria-label="-10000">−10k</button>
-            <input id="price" type="number" inputmode="numeric" min="10000" max="10000000" step="1000" value="250000">
+            <input id="price" type="number" inputmode="decimal" min="10000" max="10000000" step="1000" value="250000" aria-describedby="priceError priceHint">
             <button id="priceUp" type="button" aria-label="+10000">+10k</button>
           </div>
           <input id="priceRange" type="range" min="50000" max="1000000" step="5000" value="250000" aria-label="Purchase price slider">
+          <p id="priceError" class="field-error" role="alert" hidden></p>
           <small id="priceHint" class="muted"></small>
         </div>
       </div>
@@ -164,6 +169,7 @@
       <h2 id="guide" data-text="help">Help &amp; Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
 
     <section class="help-section">
       <h3 data-text="catHeading">Property Cadastral Category</h3>
