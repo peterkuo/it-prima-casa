@@ -82,7 +82,8 @@ const messages = {
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
-    "summaryTemplate": "IT Prima Casa Tax ({regime})\nRendita: {rendita} · Price: {price}\nPrima Casa: {prima} ({primaEff}%)\nSeconda Casa: {seconda} ({secondaEff}%)\nPrima Casa savings: {savings}"
+    "summaryTemplate": "IT Prima Casa Tax ({regime})\nRendita: {rendita} · Price: {price}\nPrima Casa: {prima} ({primaEff}%)\nSeconda Casa: {seconda} ({secondaEff}%)\nPrima Casa savings: {savings}",
+    "shareApp": "Share this app"
   },
   "it": {
     "name": "Italiano",
@@ -163,7 +164,8 @@ const messages = {
     "latest": "Hai già la versione più recente.",
     "updated": "Aggiornamento salvato: sarà applicato alla prossima apertura.",
     "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
-    "summaryTemplate": "Imposte Prima Casa ({regime})\nRendita: {rendita} · Prezzo: {price}\nPrima Casa: {prima} ({primaEff}%)\nSeconda Casa: {seconda} ({secondaEff}%)\nRisparmio Prima Casa: {savings}"
+    "summaryTemplate": "Imposte Prima Casa ({regime})\nRendita: {rendita} · Prezzo: {price}\nPrima Casa: {prima} ({primaEff}%)\nSeconda Casa: {seconda} ({secondaEff}%)\nRisparmio Prima Casa: {savings}",
+    "shareApp": "Condividi questa app"
   }
 };
 
